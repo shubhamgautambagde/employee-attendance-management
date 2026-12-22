@@ -1,0 +1,12 @@
+config/config.php
+storage/*.sqlite
+storage/install.lock
+storage/*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.sqlite
+*.log
+config.php

@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AttendanceDesk — Employee Attendance Management</title>
+<meta name="description" content="AttendanceDesk: web check-in/out, shifts, corrections, leave, exceptions and monthly CSV reports. PHP 8.3 + MySQL.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#06121f;--bg2:#0a1e33;--card:#0d2742;--line:rgba(125,211,252,.18);--text:#eef7ff;--muted:#a9c3d9;--teal:#2dd4bf;--sky:#38bdf8;--amber:#fbbf24;--rose:#fb7185;--green:#34d399;--radius:20px}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:radial-gradient(900px 500px at 85% -5%,rgba(45,212,191,.22),transparent 60%),radial-gradient(800px 500px at -10% 20%,rgba(56,189,248,.18),transparent 60%),linear-gradient(180deg,var(--bg),var(--bg2) 55%,var(--bg));color:var(--text);line-height:1.6;overflow-x:hidden}
+.wrap{max-width:1180px;margin:0 auto;padding-left:24px;padding-right:24px;width:100%}
+a{color:var(--teal)}
+header{position:sticky;top:0;z-index:50;backdrop-filter:blur(16px);background:rgba(6,18,31,.72);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:11px;font-weight:800;font-size:1.12rem;color:var(--text);text-decoration:none}
+.logo-mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--teal),var(--sky));display:grid;place-items:center;box-shadow:0 8px 28px rgba(45,212,191,.45);flex:none}
+nav.links{display:flex;gap:22px;flex-wrap:wrap}
+nav.links a{color:var(--muted);text-decoration:none;font-weight:600;font-size:.95rem}
+nav.links a:hover{color:#fff}
+.btn{display:inline-block;padding:12px 22px;border-radius:999px;font-weight:700;text-decoration:none;border:1px solid transparent;cursor:pointer;font-size:.98rem}
+.btn-primary{background:linear-gradient(135deg,var(--teal),var(--sky));color:#04202b;box-shadow:0 10px 32px rgba(45,212,191,.4)}
+.btn-ghost{background:rgba(255,255,255,.06);color:var(--text);border-color:var(--line)}
+.banner{margin-top:22px;background:linear-gradient(90deg,rgba(251,191,36,.16),rgba(45,212,191,.14));border:1px solid rgba(251,191,36,.45);border-radius:14px;padding:13px 18px;font-size:.94rem}
+.hero{padding:64px 0 56px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center}
+.eyebrow{display:inline-block;padding:6px 14px;border:1px solid var(--line);border-radius:999px;color:var(--teal);font-weight:700;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;background:rgba(45,212,191,.08)}
+h1{font-size:clamp(2.1rem,5vw,3.6rem);line-height:1.08;margin:18px 0 16px;letter-spacing:-.02em}
+.grad{background:linear-gradient(90deg,var(--teal),var(--sky),var(--amber),var(--teal));background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:220% center}}
+.lead{color:var(--muted);font-size:1.12rem;max-width:34rem}
+.hero-cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px}
+.hero-note{color:var(--muted);font-size:.9rem;margin-top:14px}
+.mock-wrap{position:relative;padding:34px 12px 30px}
+.mock{background:linear-gradient(160deg,#102f4f,#0a1e33);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:0 30px 70px rgba(0,0,0,.5),0 0 60px rgba(45,212,191,.15)}
+.mock-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap}
+.mock-head b{font-size:1rem}.pill{font-size:.75rem;font-weight:700;padding:4px 11px;border-radius:999px;background:rgba(52,211,153,.16);color:var(--green);border:1px solid rgba(52,211,153,.4)}
+.clock{font-size:2.2rem;font-weight:800;letter-spacing:-.02em}
+.clock small{font-size:.9rem;color:var(--muted);font-weight:600}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;margin:14px 0 6px}
+.bar i{display:block;height:100%;width:78%;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--sky))}
+.rows{display:grid;gap:9px;margin-top:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);border-radius:13px;padding:10px 14px;font-size:.92rem}
+.row .who{display:flex;gap:10px;align-items:center;min-width:0}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.78rem;color:#04202b;flex:none}
+.tag{font-size:.74rem;font-weight:800;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.tag.p{background:rgba(52,211,153,.16);color:var(--green)}.tag.l{background:rgba(251,191,36,.16);color:var(--amber)}.tag.a{background:rgba(251,113,133,.16);color:var(--rose)}
+.badge-float{position:absolute;background:rgba(13,39,66,.94);border:1px solid var(--line);border-radius:15px;padding:10px 15px;font-size:.84rem;font-weight:700;box-shadow:0 16px 40px rgba(0,0,0,.45);animation:float 5s ease-in-out infinite;z-index:2}
+.badge-float small{display:block;color:var(--muted);font-weight:600}
+.bf1{top:0;right:4px}.bf2{bottom:0;left:4px;animation-delay:2.2s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+section{padding:58px 0}
+h2{font-size:clamp(1.7rem,3.4vw,2.4rem);letter-spacing:-.02em;margin-bottom:10px}
+.sub{color:var(--muted);max-width:44rem;margin-bottom:34px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{background:linear-gradient(165deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+.card:hover{border-color:rgba(45,212,191,.5)}
+.icon{width:50px;height:50px;border-radius:15px;display:grid;place-items:center;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.3);margin-bottom:16px}
+.card h3{margin-bottom:8px;font-size:1.08rem}.card p{color:var(--muted);font-size:.96rem}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;counter-reset:step}
+.step{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+.step::before{counter-increment:step;content:counter(step);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;font-weight:800;color:#04202b;background:linear-gradient(135deg,var(--amber),var(--teal));margin-bottom:15px}
+.step p{color:var(--muted);font-size:.96rem}
+/* Interactive demo */
+.demo-shell{background:linear-gradient(165deg,#0e2c4b,#081a2e);border:1px solid rgba(45,212,191,.35);border-radius:26px;padding:28px;box-shadow:0 30px 70px rgba(0,0,0,.45)}
+.demo-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.date-nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.date-nav button,.seg button,.add-form button{cursor:pointer;font-family:inherit}
+.dnav{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line);border-radius:11px;padding:9px 14px;font-weight:700}
+.dnav:hover{border-color:var(--teal)}
+#dateLabel{font-weight:800;font-size:1.05rem;min-width:11rem;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.stat{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+.stat b{display:block;font-size:1.7rem;line-height:1.15}
+.stat span{color:var(--muted);font-size:.84rem;font-weight:600}
+.stat .pct{color:var(--teal);font-size:.85rem;font-weight:800}
+.emp-list{display:grid;gap:11px}
+.emp{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:14px 16px}
+.emp .who{display:flex;gap:12px;align-items:center;min-width:0}
+.emp .meta{color:var(--muted);font-size:.86rem}
+.seg{display:flex;gap:7px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);border-radius:999px;padding:8px 16px;font-weight:800;font-size:.88rem}
+.seg button.on-p{background:rgba(52,211,153,.2);color:var(--green);border-color:var(--green)}
+.seg button.on-l{background:rgba(251,191,36,.2);color:var(--amber);border-color:var(--amber)}
+.seg button.on-a{background:rgba(251,113,133,.2);color:var(--rose);border-color:var(--rose)}
+.add-form{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.add-form input,.add-form select{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 15px;font-size:.96rem;font-family:inherit}
+.add-form input{flex:1;min-width:180px}
+.add-form select option{color:#111}
+.demo-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;color:var(--muted);font-size:.88rem;align-items:center}
+.reset{background:none;border:none;color:var(--amber);font-weight:700;cursor:pointer;font-size:.88rem;text-decoration:underline}
+.month-bar{height:12px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;display:flex;margin:8px 0 22px}
+.month-bar i{display:block;height:100%;transition:width .4s}
+.mb-p{background:var(--green)}.mb-l{background:var(--amber)}.mb-a{background:var(--rose)}
+.pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;align-items:stretch}
+.plan{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:24px;padding:30px;display:flex;flex-direction:column}
+.plan.hot{background:linear-gradient(170deg,rgba(45,212,191,.16),rgba(56,189,248,.08));border:2px solid var(--teal);box-shadow:0 24px 55px rgba(45,212,191,.22);transform:translateY(-8px)}
+.plan .pop{align-self:flex-start;background:linear-gradient(135deg,var(--teal),var(--sky));color:#04202b;font-weight:800;font-size:.76rem;padding:4px 12px;border-radius:99px;margin-bottom:12px}
+.price{font-size:2.5rem;font-weight:800;margin:8px 0 2px}.price small{font-size:.95rem;color:var(--muted);font-weight:600}
+.plan ul{list-style:none;margin:18px 0 24px;display:grid;gap:10px;color:var(--muted);font-size:.95rem}
+.plan li::before{content:"✓ ";color:var(--teal);font-weight:800}
+.plan .btn{margin-top:auto;text-align:center}
+.faq{display:grid;gap:14px;max-width:860px}
+details{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:16px;padding:18px 22px}
+summary{cursor:pointer;font-weight:700}
+details p{color:var(--muted);margin-top:9px;font-size:.96rem}
+footer{border-top:1px solid var(--line);padding:38px 0 46px;color:var(--muted);font-size:.93rem}
+.foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 16px}
+.toolbar input,.toolbar select,.mini-form input,.mini-form select,.mini-form textarea{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 14px;font-size:.95rem;font-family:inherit}
+.toolbar input{flex:1;min-width:180px}.toolbar select option,.mini-form select option{color:#111}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{cursor:pointer;font-family:inherit;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);border-radius:999px;padding:9px 17px;font-weight:800;font-size:.9rem}
+.tabs button.on{background:linear-gradient(135deg,var(--teal),var(--sky));color:#04202b;border-color:transparent}
+.panel[hidden]{display:none}
+.mini-form{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0;align-items:end}
+.mini-form label{display:grid;gap:5px;color:var(--muted);font-size:.85rem;font-weight:700}
+.small-btn{cursor:pointer;font-family:inherit;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);border-radius:999px;padding:7px 14px;font-weight:750;font-size:.86rem}
+.small-btn:hover{border-color:var(--teal)}.small-btn.danger{color:var(--rose)}.small-btn.good{color:var(--green)}
+.list-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:12px 15px;margin-bottom:10px;font-size:.94rem}
+.list-row .meta{color:var(--muted);font-size:.86rem}
+.toast{min-height:1.5em;color:var(--teal);font-weight:700;margin-top:14px}
+.holiday-note{background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.45);border-radius:12px;padding:10px 15px;margin-bottom:16px;font-weight:700}
+.punch-times{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.punch-times label{display:grid;gap:4px;color:var(--muted);font-size:.78rem;font-weight:700}
+.punch-times input{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 10px;font-family:inherit}
+.try-btn{margin-top:14px}
+.menu-btn{display:none;background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line);border-radius:11px;padding:9px 15px;font-weight:800;cursor:pointer;font-family:inherit}
+.modal-back{position:fixed;inset:0;background:rgba(2,10,18,.72);display:none;place-items:center;z-index:100;padding:20px}
+.modal-back.open{display:grid}
+.modal{background:linear-gradient(165deg,#102f4f,#0a1e33);border:1px solid var(--line);border-radius:22px;padding:28px;max-width:520px;width:100%;box-shadow:0 30px 70px rgba(0,0,0,.55)}
+.modal p{color:var(--muted);margin:10px 0}.modal .rowbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}.grid3,.steps,.pricing{grid-template-columns:1fr}.plan.hot{transform:none}.stats{grid-template-columns:repeat(2,1fr)}nav.links{display:none;width:100%;flex-direction:column;gap:12px}nav.links.open{display:flex}.menu-btn{display:block}.badge-float{position:static;display:inline-block;margin:8px 6px 0 0;animation:none}.mock-wrap{padding:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+<a class="logo" href="#top"><span class="logo-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#04202b" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>AttendanceDesk</a>
+<button class="menu-btn" id="menuBtn" type="button" aria-expanded="false">Menu</button>
+<nav class="links" id="mainNav" aria-label="Main">
+<a href="#demo">Live demo</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+</nav>
+<a class="btn btn-primary" href="https://github.com/shubhamgautambagde/employee-attendance-management">View on GitHub</a>
+</div></header>
+
+<main id="top" class="wrap">
+<div class="banner"><strong>Static demo page:</strong> this preview runs in your browser only. The full AttendanceDesk app (PHP 8.3 + MySQL) needs your own hosting — it does not run on GitHub Pages. The interactive demo below saves sample data in your browser (localStorage).</div>
+
+<section class="hero"><div class="hero-grid">
+<div>
+<span class="eyebrow">Employee attendance, without the register</span>
+<h1>Every punch, shift and leave — <span class="grad">clear at a glance.</span></h1>
+<p class="lead">Web check-in/out with breaks, day and overnight shifts, correction approvals that never overwrite the original punch, leave, exceptions and monthly CSV reports — in one self-hosted PHP + MySQL app.</p>
+<div class="hero-cta"><a class="btn btn-primary" href="#demo">Try the working demo</a><a class="btn btn-ghost" href="#pricing">See pricing in ₹</a></div>
+<p class="hero-note">Admin, manager and employee roles · UTC storage, timezone-correct math · No framework, no Composer</p>
+</div>
+<div class="mock-wrap" aria-hidden="true">
+<div class="badge-float bf1">Correction approved<small>Original punch preserved</small></div>
+<div class="mock">
+<div class="mock-head"><b>Today at work</b><span class="pill">General shift · 9:00–18:00</span></div>
+<div class="clock">09:04 <small>check-in window open</small></div>
+<div class="bar"><i></i></div>
+<p style="color:var(--muted);font-size:.88rem">Most of the team is in — late arrivals are flagged after the grace period.</p>
+<div class="rows">
+<div class="row"><span class="who"><span class="avatar" style="background:#2dd4bf">PN</span>Priya Nair <span style="color:var(--muted)">· Engineering</span></span><span class="tag p">Present</span></div>
+<div class="row"><span class="who"><span class="avatar" style="background:#fbbf24">KP</span>Kiran Patil <span style="color:var(--muted)">· Sales</span></span><span class="tag l">Late 12m</span></div>
+<div class="row"><span class="who"><span class="avatar" style="background:#38bdf8">DS</span>Dev Singh <span style="color:var(--muted)">· Night Support</span></span><span class="tag p">Overnight</span></div>
+<div class="row"><span class="who"><span class="avatar" style="background:#fb7185">RM</span>Rohan Mehta <span style="color:var(--muted)">· Manager</span></span><span class="tag a">On leave</span></div>
+</div></div>
+<div class="badge-float bf2">Monthly report ready<small>Summary + raw CSV export</small></div>
+</div>
+</div></section>
+
+<section id="demo" class="reveal">
+<h2>Working demo — mark attendance now</h2>
+<p class="sub">This is a real, interactive browser demo with sample employees. Mark attendance, record check-in/out and breaks, apply and approve leave, request corrections, manage holidays, review exceptions, search/filter, edit or delete employees and export a CSV — the monthly summary updates instantly and everything is saved in this browser.</p>
+<div class="demo-shell">
+<div class="demo-top">
+<div class="date-nav">
+<button class="dnav" id="prevDay" type="button" aria-label="Previous day">← Prev</button>
+<span id="dateLabel"></span>
+<button class="dnav" id="nextDay" type="button" aria-label="Next day">Next →</button>
+<button class="dnav" id="todayBtn" type="button">Today</button>
+</div>
+<span class="pill" id="monthLabel"></span>
+</div>
+<div class="stats">
+<div class="stat"><b id="stPresent" style="color:var(--green)">0</b><span>Present (month)</span><div class="pct" id="pcPresent"></div></div>
+<div class="stat"><b id="stLate" style="color:var(--amber)">0</b><span>Late (month)</span><div class="pct" id="pcLate"></div></div>
+<div class="stat"><b id="stAbsent" style="color:var(--rose)">0</b><span>Absent (month)</span><div class="pct" id="pcAbsent"></div></div>
+<div class="stat"><b id="stRate">—</b><span>Attendance rate</span><div class="pct">present + late</div></div>
+</div>
+<div class="month-bar" aria-hidden="true"><i class="mb-p" id="mbP"></i><i class="mb-l" id="mbL"></i><i class="mb-a" id="mbA"></i></div>
+<div id="holidayNote"></div>
+<div class="toolbar">
+<input id="searchBox" type="search" placeholder="Search employee by name…" aria-label="Search employees">
+<select id="deptFilter" aria-label="Filter by department"><option value="">All departments</option><option>Engineering</option><option>Sales</option><option>Operations</option><option>Support</option><option>HR &amp; Admin</option></select>
+<select id="shiftFilter" aria-label="Filter by shift"><option value="">All shifts</option><option>General 9:00–18:00</option><option>Morning 7:00–15:00</option><option>Night 22:00–6:00</option></select>
+<button class="dnav" id="exportCsv" type="button">Export month CSV</button>
+</div>
+<div class="tabs" role="tablist" aria-label="Demo tools">
+<button type="button" data-tab="attendance" class="on">Attendance</button>
+<button type="button" data-tab="punch">Check-in / breaks</button>
+<button type="button" data-tab="leave">Leave</button>
+<button type="button" data-tab="corrections">Corrections</button>
+<button type="button" data-tab="holidays">Holidays</button>
+<button type="button" data-tab="exceptions">Exceptions <span id="excCount"></span></button>
+</div>
+
+<div class="panel" id="panel-attendance">
+<div class="emp-list" id="empList"></div>
+<form class="add-form" id="addForm">
+<input id="newName" type="text" placeholder="New employee name (e.g. Ananya Rao)" maxlength="60" required aria-label="New employee name">
+<select id="newDept" aria-label="Department">
+<option>Engineering</option><option>Sales</option><option>Operations</option><option>Support</option><option>HR &amp; Admin</option>
+</select>
+<select id="newShift" aria-label="Shift"><option>General 9:00–18:00</option><option>Morning 7:00–15:00</option><option>Night 22:00–6:00</option></select>
+<button class="btn btn-primary" type="submit" id="addSubmit">+ Add employee</button>
+<button class="btn btn-ghost" type="button" id="cancelEdit" hidden>Cancel edit</button>
+</form>
+</div>
+
+<div class="panel" id="panel-punch" hidden>
+<p style="color:var(--muted)">Web punches for the selected date (browser simulation — no biometric/RFID device is connected; in the full app punches are timestamped server-side). Set times and save, or use the “now” buttons. Checkout during a break is blocked, as in the full app.</p>
+<div id="punchList" style="margin-top:16px"></div>
+</div>
+
+<div class="panel" id="panel-leave" hidden>
+<form class="mini-form" id="leaveForm">
+<label>Employee <select id="leaveEmp"></select></label>
+<label>From <input type="date" id="leaveFrom" required></label>
+<label>To <input type="date" id="leaveTo" required></label>
+<label>Type <select id="leaveType"><option>Casual leave</option><option>Sick leave</option><option>Earned leave</option><option>Unpaid leave</option></select></label>
+<label>Reason <input type="text" id="leaveReason" placeholder="Reason" maxlength="80"></label>
+<button class="btn btn-primary" type="submit">Apply for leave</button>
+</form>
+<div id="leaveList"></div>
+</div>
+
+<div class="panel" id="panel-corrections" hidden>
+<p style="color:var(--muted)">Request a fix with a reason. Approving applies the correction but keeps the original value visible here — the original punch is never overwritten in the full app.</p>
+<form class="mini-form" id="corrForm">
+<label>Employee <select id="corrEmp"></select></label>
+<label>Date <input type="date" id="corrDate" required></label>
+<label>Change <select id="corrField"><option value="status">Status (Present/Late/Absent)</option><option value="in">Check-in time</option><option value="out">Check-out time</option></select></label>
+<label>Requested value <input type="text" id="corrValue" placeholder="Present / Late / Absent or 09:05" required maxlength="20"></label>
+<label>Reason <input type="text" id="corrReason" placeholder="Reason" maxlength="80" required></label>
+<button class="btn btn-primary" type="submit">Submit correction request</button>
+</form>
+<div id="corrList"></div>
+</div>
+
+<div class="panel" id="panel-holidays" hidden>
+<form class="mini-form" id="holidayForm">
+<label>Date <input type="date" id="holidayDate" required></label>
+<label>Holiday name <input type="text" id="holidayName" placeholder="e.g. Diwali" maxlength="60" required></label>
+<button class="btn btn-primary" type="submit">Add holiday</button>
+</form>
+<div id="holidayList"></div>
+</div>
+
+<div class="panel" id="panel-exceptions" hidden>
+<p style="color:var(--muted)">Computed live for the selected month: late, absent, unmarked past weekdays, missing check-out, early departure and long breaks. Holidays and approved leave are excluded.</p>
+<div style="margin:14px 0"><button class="small-btn" id="refreshExc" type="button">Refresh exceptions</button></div>
+<div id="excList"></div>
+</div>
+
+<p class="toast" id="toast" aria-live="polite"></p>
+<div class="demo-foot">
+<span id="daySummary"></span>
+<button class="reset" id="resetBtn" type="button">Reset sample data</button>
+</div>
+</div>
+<p class="hero-note">Browser demo only: data lives in localStorage on this device and is never sent anywhere. In the full app, punches are timestamped check-in/out records with breaks, shifts and approvals — see honest limits below.</p>
+</section>
+
+<section id="features" class="reveal">
+<h2>Built for real attendance rules</h2>
+<p class="sub">Not just a present/absent list — the full app models shifts, grace periods, overtime and approvals the way a workplace actually runs.</p>
+<div class="grid3">
+<article class="card"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div><h3>Check-in, breaks, check-out</h3><p>One attendance day per employee, duplicate open shifts prevented, and checkout during a break is blocked — so worked hours stay honest.</p></article>
+<article class="card"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></div><h3>Shifts, including overnight</h3><p>Departments, shifts with effective-dated assignments and holidays. UTC storage with timezone display keeps night shifts and DST correct.</p></article>
+<article class="card"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div><h3>Corrections with a paper trail</h3><p>Employees propose a fix with a reason; a manager or admin approves. The original punch is never overwritten and stays visible with the audit trail.</p></article>
+<article class="card"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><h3>Leave without overlaps</h3><p>Apply, approve and cancel leave with overlap checks. Nobody can approve their own leave or correction — enforced for every role.</p></article>
+<article class="card"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div><h3>Exceptions, spotted early</h3><p>Late arrivals, missing check-outs, early departures and outside-geofence punches surface in one list instead of hiding in a register.</p></article>
+<article class="card"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>Monthly report + CSV</h3><p>Present, late, worked and overtime minutes, leave days and a clearly labeled absent estimate — exportable as summary and raw CSV for payroll.</p></article>
+</div>
+</section>
+
+<section id="how" class="reveal">
+<h2>How it works</h2>
+<p class="sub">From download to daily punches on ordinary shared hosting.</p>
+<div class="steps">
+<div class="step"><h3>Install on your hosting</h3><p>Upload to PHP 8.3 + MySQL hosting, run the installer, create your admin. Without a database it runs in a labeled SQLite demo mode with sample data.</p></div>
+<div class="step"><h3>Set up people and shifts</h3><p>Add departments and employees, define shifts (including overnight), assign them, and mark holidays. Managers see their direct reports; employees see only themselves.</p></div>
+<div class="step"><h3>Punch, approve, export</h3><p>Employees check in and out on the web. Corrections and leave go through approval, exceptions get reviewed, and month-end is one CSV export.</p></div>
+</div>
+</section>
+
+<section id="pricing" class="reveal">
+<h2>Simple pricing in rupees</h2>
+<p class="sub">Suggested plans for hosting or offering AttendanceDesk. The app has no built-in billing — confirm inclusions before selling, and collect payment your own way.</p>
+<div class="pricing">
+<article class="plan"><h3>Free</h3><div class="price">₹0<small> / month</small></div><p style="color:var(--muted)">Try it on your own hosting.</p>
+<ul><li>Full source code from GitHub</li><li>SQLite demo mode with sample data</li><li>Check-in/out, shifts, leave, reports</li><li>Community / self support</li></ul>
+<a class="btn btn-ghost" href="https://github.com/shubhamgautambagde/employee-attendance-management">Get the code</a></article>
+<article class="plan hot"><span class="pop">Most popular</span><h3>Starter</h3><div class="price">₹999<small> / month</small></div><p style="color:var(--muted)">Hosted setup for a small team.</p>
+<ul><li>Everything in Free, installed for you</li><li>MySQL production setup + HTTPS</li><li>Departments, shifts and holidays configured</li><li>Monthly CSV report walkthrough</li></ul>
+<a class="btn btn-primary" href="https://github.com/shubhamgautambagde/employee-attendance-management">Start with Starter</a></article>
+<article class="plan"><h3>Business</h3><div class="price">₹2,499<small> / month</small></div><p style="color:var(--muted)">For a larger team that wants priority help.</p>
+<ul><li>Everything in Starter</li><li>Priority setup and configuration support</li><li>Role and manager-structure setup</li><li>Backup and update guidance</li></ul>
+<a class="btn btn-ghost" href="https://github.com/shubhamgautambagde/employee-attendance-management">Choose Business</a></article>
+</div>
+</section>
+
+<section id="faq" class="reveal">
+<h2>FAQ &amp; honest limits</h2>
+<p class="sub">Exactly what the code does — and what it does not claim to do.</p>
+<div class="faq">
+<details><summary>Does it connect to biometric or RFID devices?</summary><p>No. Punches are web-only check-in/out; there is no device sync, fingerprint or face-recognition integration in the code. If you need hardware attendance, that is separate work.</p></details>
+<details><summary>How does the location / geofence feature work?</summary><p>Optionally, with the employee's consent, the browser reports one location point per punch and the app flags punches outside a configured site radius (blocking is optional). Browser location can be inaccurate or spoofed, so flags are a signal, not proof. There is no continuous tracking.</p></details>
+<details><summary>Does it send email or SMS reminders, or pay salaries?</summary><p>No — email/SMS notifications and payroll payout are not connected. Use the monthly CSV export (summary and raw) with your payroll process. Absent figures in the report are labeled estimates.</p></details>
+<details><summary>Can employees edit their own attendance?</summary><p>No. They can request a correction with a reason; a manager (direct reports only) or admin approves or rejects it. Approved corrections are stored separately — original punches are never modified — and nobody can approve their own request.</p></details>
+<details><summary>What do I need to run the full app?</summary><p>PHP 8.3+ with PDO and a MySQL 8 database on your own hosting (shared hosting / cPanel works), served over HTTPS. This demo page is static and interactive in the browser only; the full app does not run on GitHub Pages.</p></details>
+<details><summary>Is the demo data real?</summary><p>No. The employees above are fictional samples, saved only in your browser's localStorage. Use “Reset sample data” anytime to start over.</p></details>
+</div>
+</section>
+</main>
+
+<footer><div class="wrap foot">
+<span><strong style="color:var(--text)">AttendanceDesk</strong> — Employee Attendance Management · PHP 8.3 + MySQL, vanilla CSS/JS</span>
+<a href="https://github.com/shubhamgautambagde/employee-attendance-management">github.com/shubhamgautambagde/employee-attendance-management</a>
+</div></footer>
+
+<div class="modal-back" id="planModal" role="dialog" aria-modal="true" aria-labelledby="planTitle">
+<div class="modal"><h3 id="planTitle">Plan</h3><p id="planBody"></p>
+<p><strong>Honest demo label:</strong> there is no checkout or payment on this static page, and the app has no built-in billing. Copy an enquiry, get the source, or try the demo — payment, if any, is arranged directly with the owner.</p>
+<div class="rowbtns"><button class="btn btn-primary" id="planCopy" type="button">Copy plan enquiry</button><a class="btn btn-ghost" href="https://github.com/shubhamgautambagde/employee-attendance-management">Get the source</a><button class="btn btn-ghost" id="planDemo" type="button">Try the demo</button><button class="btn btn-ghost" id="planClose" type="button">Close</button></div>
+<p class="toast" id="planToast" aria-live="polite"></p></div></div>
+<script>
+(function(){
+"use strict";
+var KEY="attendancedesk-demo-v1";
+var COLORS=["#2dd4bf","#38bdf8","#fbbf24","#fb7185","#a78bfa","#34d399","#f472b6","#60a5fa"];
+var SHIFTS={"General 9:00–18:00":{start:"09:00",end:"18:00"},"Morning 7:00–15:00":{start:"07:00",end:"15:00"},"Night 22:00–6:00":{start:"22:00",end:"06:00"}};
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function parseISO(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+function seed(){
+  var emps=[
+    {id:1,name:"Asha Verma (Sample)",dept:"HR & Admin",role:"Admin",shift:"General 9:00–18:00"},
+    {id:2,name:"Rohan Mehta (Sample)",dept:"Operations",role:"Manager",shift:"General 9:00–18:00"},
+    {id:3,name:"Priya Nair (Sample)",dept:"Engineering",role:"Employee",shift:"General 9:00–18:00"},
+    {id:4,name:"Kiran Patil (Sample)",dept:"Sales",role:"Employee",shift:"Morning 7:00–15:00"},
+    {id:5,name:"Dev Singh (Sample)",dept:"Support",role:"Night shift",shift:"Night 22:00–6:00"}
+  ];
+  var marks={},today=new Date();
+  for(var d=1;d<today.getDate();d++){
+    var dt=new Date(today.getFullYear(),today.getMonth(),d);
+    if(dt.getDay()===0||dt.getDay()===6)continue;
+    marks[iso(dt)]={};
+    emps.forEach(function(e,i){var r=(d*7+i*3)%11;marks[iso(dt)][e.id]=r===0?"a":(r===1||r===2?"l":"p");});
+  }
+  marks[iso(today)]={1:"p",2:"p",3:"p",4:"l"};
+  var punches={};punches[iso(today)]={1:{inn:"09:02",out:"",breakMins:30,breakStart:""},3:{inn:"08:57",out:"",breakMins:0,breakStart:""},4:{inn:"07:18",out:"",breakMins:15,breakStart:""}};
+  var hol={};var h=new Date(today.getFullYear(),today.getMonth(),26);hol[iso(h)]="Sample company holiday";
+  return {employees:emps,marks:marks,nextId:6,punches:punches,
+    leaves:[{id:1,empId:5,from:iso(today),to:iso(today),type:"Casual leave",reason:"Sample leave request",status:"pending"}],
+    corrections:[{id:1,empId:4,date:iso(today),field:"status",value:"Present",reason:"Sample: reached on time, marked late",original:"Late",status:"pending"}],
+    holidays:hol,nextLeaveId:2,nextCorrId:2};
+}
+function migrate(s){
+  if(!s.punches)s.punches={};if(!s.leaves)s.leaves=[];if(!s.corrections)s.corrections=[];
+  if(!s.holidays)s.holidays={};if(!s.nextLeaveId)s.nextLeaveId=s.leaves.length+1;if(!s.nextCorrId)s.nextCorrId=s.corrections.length+1;
+  s.employees.forEach(function(e){if(!e.shift)e.shift="General 9:00–18:00";});
+  return s;
+}
+function load(){
+  try{var raw=localStorage.getItem(KEY);if(raw){var s=JSON.parse(raw);if(s&&s.employees&&s.marks)return migrate(s);}}catch(e){}
+  var s=seed();save(s);return s;
+}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+var state=load();
+var current=iso(new Date());
+var editingId=null;
+var $=function(id){return document.getElementById(id);};
+function initials(name){return name.replace(/\(Sample\)/,"").trim().split(/\s+/).slice(0,2).map(function(w){return w[0];}).join("").toUpperCase();}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function toast(m){$("toast").textContent=m;}
+function empById(id){return state.employees.filter(function(e){return e.id===id;})[0];}
+function filtered(){
+  var q=$("searchBox").value.trim().toLowerCase(),dept=$("deptFilter").value,shift=$("shiftFilter").value;
+  return state.employees.filter(function(e){
+    return (!q||e.name.toLowerCase().indexOf(q)>-1)&&(!dept||e.dept===dept)&&(!shift||e.shift===shift);
+  });
+}
+function onLeave(empId,date){return state.leaves.some(function(l){return l.empId===empId&&l.status==="approved"&&l.from<=date&&date<=l.to;});}
+function monthCounts(){
+  var prefix=current.slice(0,7),c={p:0,l:0,a:0};
+  Object.keys(state.marks).forEach(function(day){
+    if(day.slice(0,7)!==prefix)return;
+    Object.keys(state.marks[day]).forEach(function(id){var v=state.marks[day][id];if(c[v]!==undefined)c[v]++;});
+  });
+  return c;
+}
+function mins(t){if(!t)return null;var p=t.split(":");return +p[0]*60+ +p[1];}
+function workedMins(p){
+  if(!p||!p.inn||!p.out)return null;
+  var w=mins(p.out)-mins(p.inn);if(w<0)w+=1440; // overnight
+  return Math.max(0,w-(+p.breakMins||0));
+}
+function fmtMins(m){return m===null?"—":Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m";}
+function punchFor(date,id){return (state.punches[date]||{})[id]||null;}
+function ensurePunch(date,id){if(!state.punches[date])state.punches[date]={};if(!state.punches[date][id])state.punches[date][id]={inn:"",out:"",breakMins:0,breakStart:""};return state.punches[date][id];}
+function exceptions(){
+  var out=[],prefix=current.slice(0,7),todayIso=iso(new Date());
+  var y=+current.slice(0,4),mo=+current.slice(5,7)-1,days=new Date(y,mo+1,0).getDate();
+  for(var d=1;d<=days;d++){
+    var date=iso(new Date(y,mo,d));if(date>todayIso)continue;
+    var dow=new Date(y,mo,d).getDay();if(dow===0||dow===6||state.holidays[date])continue;
+    state.employees.forEach(function(e){
+      if(onLeave(e.id,date))return;
+      var v=(state.marks[date]||{})[e.id],p=punchFor(date,e.id),sh=SHIFTS[e.shift]||SHIFTS["General 9:00–18:00"];
+      if(v==="l")out.push({date:date,emp:e,kind:"Late arrival"});
+      else if(v==="a")out.push({date:date,emp:e,kind:"Absent"});
+      else if(!v&&date<todayIso)out.push({date:date,emp:e,kind:"Unmarked weekday"});
+      if(p&&p.inn&&!p.out&&date<todayIso)out.push({date:date,emp:e,kind:"Missing check-out ("+p.inn+" in)"});
+      if(p&&p.out&&e.shift!=="Night 22:00–6:00"&&mins(p.out)<mins(sh.end)-30)out.push({date:date,emp:e,kind:"Early departure ("+p.out+")"});
+      if(p&&(+p.breakMins||0)>60)out.push({date:date,emp:e,kind:"Long break ("+p.breakMins+" min)"});
+      if(p&&p.breakStart)out.push({date:date,emp:e,kind:"Break still open since "+p.breakStart});
+    });
+  }
+  return out;
+}
+function renderEmpOptions(){
+  var opts=state.employees.map(function(e){return '<option value="'+e.id+'">'+esc(e.name)+'</option>';}).join("");
+  $("leaveEmp").innerHTML=opts;$("corrEmp").innerHTML=opts;
+}
+function render(){
+  var d=parseISO(current);
+  $("dateLabel").textContent=d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+  $("monthLabel").textContent="Month: "+d.toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+  $("holidayNote").innerHTML=state.holidays[current]?'<div class="holiday-note">Holiday on this date: '+esc(state.holidays[current])+' — marking is still possible in this demo, and the day is excluded from exceptions.</div>':"";
+  var dayMarks=state.marks[current]||{};
+  var list=filtered(),html="";
+  list.forEach(function(e){
+    var i=state.employees.indexOf(e),v=dayMarks[e.id]||"",p=punchFor(current,e.id);
+    html+='<div class="emp"><div class="who"><span class="avatar" style="background:'+COLORS[i%COLORS.length]+'">'+esc(initials(e.name))+'</span>'
+      +'<span><strong>'+esc(e.name)+'</strong>'+(onLeave(e.id,current)?' <span class="tag a">On approved leave</span>':"")
+      +'<br><span class="meta">'+esc(e.dept)+(e.role?" · "+esc(e.role):"")+' · '+esc(e.shift)
+      +(p&&p.inn?'<br>In '+esc(p.inn)+(p.out?' · Out '+esc(p.out)+' · Worked '+fmtMins(workedMins(p)):' · not checked out')+' · Break '+(+p.breakMins||0)+' min':"")
+      +'</span></span></div>'
+      +'<div class="seg" role="group" aria-label="Mark '+esc(e.name)+'">'
+      +'<button type="button" data-id="'+e.id+'" data-v="p" class="'+(v==="p"?"on-p":"")+'">Present</button>'
+      +'<button type="button" data-id="'+e.id+'" data-v="l" class="'+(v==="l"?"on-l":"")+'">Late</button>'
+      +'<button type="button" data-id="'+e.id+'" data-v="a" class="'+(v==="a"?"on-a":"")+'">Absent</button>'
+      +'<button type="button" data-edit="'+e.id+'">Edit</button>'
+      +'<button type="button" data-del="'+e.id+'">Delete</button>'
+      +'</div></div>';
+  });
+  $("empList").innerHTML=html||'<p style="color:var(--muted)">No employees match the search/filters. Clear them or add an employee below.</p>';
+  Array.prototype.forEach.call(document.querySelectorAll(".seg button[data-v]"),function(b){
+    b.addEventListener("click",function(){mark(+b.getAttribute("data-id"),b.getAttribute("data-v"));});
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"),function(b){
+    b.addEventListener("click",function(){startEdit(+b.getAttribute("data-edit"));});
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-del]"),function(b){
+    b.addEventListener("click",function(){deleteEmp(+b.getAttribute("data-del"));});
+  });
+  var c=monthCounts(),total=c.p+c.l+c.a;
+  function pct(n){return total?Math.round(n/total*100)+"% of marks":"no marks yet";}
+  $("stPresent").textContent=c.p;$("stLate").textContent=c.l;$("stAbsent").textContent=c.a;
+  $("pcPresent").textContent=pct(c.p);$("pcLate").textContent=pct(c.l);$("pcAbsent").textContent=pct(c.a);
+  $("stRate").textContent=total?Math.round((c.p+c.l)/total*100)+"%":"—";
+  $("mbP").style.width=(total?c.p/total*100:0)+"%";
+  $("mbL").style.width=(total?c.l/total*100:0)+"%";
+  $("mbA").style.width=(total?c.a/total*100:0)+"%";
+  var dp=0,dl=0,da=0;
+  Object.keys(dayMarks).forEach(function(id){if(dayMarks[id]==="p")dp++;else if(dayMarks[id]==="l")dl++;else if(dayMarks[id]==="a")da++;});
+  $("daySummary").textContent="This day: "+dp+" present · "+dl+" late · "+da+" absent · "+(state.employees.length-dp-dl-da)+" unmarked (tap again to clear a mark) · showing "+list.length+" of "+state.employees.length+" employees";
+  renderPunch();renderLeave();renderCorr();renderHolidays();renderExc();renderEmpOptions();
+}
+function renderPunch(){
+  var html="";
+  filtered().forEach(function(e){
+    var p=punchFor(current,e.id)||{inn:"",out:"",breakMins:0,breakStart:""};
+    html+='<div class="list-row"><div><strong>'+esc(e.name)+'</strong><br><span class="meta">'+esc(e.shift)
+      +(p.breakStart?' · On break since '+esc(p.breakStart):"")+(p.inn&&p.out?' · Worked '+fmtMins(workedMins(p)):"")+'</span></div>'
+      +'<div class="punch-times">'
+      +'<label>Check-in <input type="time" id="pin-'+e.id+'" value="'+esc(p.inn||"")+'"></label>'
+      +'<label>Check-out <input type="time" id="pout-'+e.id+'" value="'+esc(p.out||"")+'"></label>'
+      +'<label>Break (min) <input type="number" id="pbrk-'+e.id+'" min="0" max="480" value="'+(+p.breakMins||0)+'" style="width:80px"></label>'
+      +'<button class="small-btn good" type="button" data-savepunch="'+e.id+'">Save times</button>'
+      +'<button class="small-btn" type="button" data-nowin="'+e.id+'">Check in now</button>'
+      +'<button class="small-btn" type="button" data-break="'+e.id+'">'+(p.breakStart?"End break":"Start break")+'</button>'
+      +'<button class="small-btn" type="button" data-nowout="'+e.id+'">Check out now</button>'
+      +'</div></div>';
+  });
+  $("punchList").innerHTML=html||'<p style="color:var(--muted)">No employees match the search/filters.</p>';
+  function nowT(){var n=new Date();return String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");}
+  Array.prototype.forEach.call(document.querySelectorAll("[data-savepunch]"),function(b){b.addEventListener("click",function(){
+    var id=+b.getAttribute("data-savepunch"),p=ensurePunch(current,id),e=empById(id);
+    p.inn=$("pin-"+id).value;p.out=$("pout-"+id).value;p.breakMins=Math.max(0,+$("pbrk-"+id).value||0);
+    if(p.inn){if(!state.marks[current])state.marks[current]={};
+      var sh=SHIFTS[e.shift]||SHIFTS["General 9:00–18:00"];
+      var late=mins(p.inn)>mins(sh.start)+15; if(e.shift==="Night 22:00–6:00")late=mins(p.inn)>mins(sh.start)+15&&mins(p.inn)<720;
+      state.marks[current][id]=late?"l":"p";}
+    save(state);render();toast("Punch saved for "+e.name+" — worked "+fmtMins(workedMins(p))+".");
+  });});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-nowin]"),function(b){b.addEventListener("click",function(){
+    var id=+b.getAttribute("data-nowin"),p=ensurePunch(current,id);p.inn=nowT();p.out="";
+    if(!state.marks[current])state.marks[current]={};state.marks[current][id]="p";
+    save(state);render();toast(empById(id).name+" checked in at "+p.inn+" (browser demo punch).");
+  });});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-break]"),function(b){b.addEventListener("click",function(){
+    var id=+b.getAttribute("data-break"),p=ensurePunch(current,id);
+    if(!p.inn){toast("Check in first, then start a break.");return;}
+    if(p.breakStart){var add=mins(nowT())-mins(p.breakStart);if(add<0)add+=1440;p.breakMins=(+p.breakMins||0)+add;p.breakStart="";toast("Break ended for "+empById(id).name+" — total break "+p.breakMins+" min.");}
+    else{p.breakStart=nowT();toast(empById(id).name+" is on break from "+p.breakStart+".");}
+    save(state);render();
+  });});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-nowout]"),function(b){b.addEventListener("click",function(){
+    var id=+b.getAttribute("data-nowout"),p=ensurePunch(current,id);
+    if(!p.inn){toast("No check-in yet for "+empById(id).name+".");return;}
+    if(p.breakStart){toast("Checkout during a break is blocked — end the break first.");return;}
+    p.out=nowT();save(state);render();toast(empById(id).name+" checked out at "+p.out+" — worked "+fmtMins(workedMins(p))+".");
+  });});
+}
+function renderLeave(){
+  if(!state.leaves.length){$("leaveList").innerHTML='<p style="color:var(--muted)">No leave requests yet. Apply above.</p>';return;}
+  $("leaveList").innerHTML=state.leaves.slice().reverse().map(function(l){
+    var e=empById(l.empId);
+    return '<div class="list-row"><div><strong>'+esc(e?e.name:"(deleted employee)")+'</strong> · '+esc(l.type)
+      +'<br><span class="meta">'+esc(l.from)+' to '+esc(l.to)+(l.reason?' · '+esc(l.reason):"")+' · Status: <strong>'+esc(l.status)+'</strong></span></div>'
+      +'<div>'+(l.status==="pending"
+        ?'<button class="small-btn good" type="button" data-leave-approve="'+l.id+'">Approve</button> <button class="small-btn danger" type="button" data-leave-reject="'+l.id+'">Reject</button>'
+        :'<button class="small-btn" type="button" data-leave-cancel="'+l.id+'">Cancel leave</button>')
+      +'</div></div>';
+  }).join("");
+  function setLeave(id,status){state.leaves.forEach(function(l){if(l.id===id)l.status=status;});save(state);render();toast("Leave "+status+".");}
+  Array.prototype.forEach.call(document.querySelectorAll("[data-leave-approve]"),function(b){b.addEventListener("click",function(){setLeave(+b.getAttribute("data-leave-approve"),"approved");});});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-leave-reject]"),function(b){b.addEventListener("click",function(){setLeave(+b.getAttribute("data-leave-reject"),"rejected");});});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-leave-cancel]"),function(b){b.addEventListener("click",function(){setLeave(+b.getAttribute("data-leave-cancel"),"cancelled");});});
+}
+function renderCorr(){
+  if(!state.corrections.length){$("corrList").innerHTML='<p style="color:var(--muted)">No correction requests yet.</p>';return;}
+  $("corrList").innerHTML=state.corrections.slice().reverse().map(function(c){
+    var e=empById(c.empId);
+    return '<div class="list-row"><div><strong>'+esc(e?e.name:"(deleted employee)")+'</strong> · '+esc(c.date)+' · '+esc(c.field)
+      +'<br><span class="meta">Original: '+esc(c.original||"—")+' → Requested: '+esc(c.value)+' · '+esc(c.reason)+' · Status: <strong>'+esc(c.status)+'</strong></span></div>'
+      +'<div>'+(c.status==="pending"
+        ?'<button class="small-btn good" type="button" data-corr-approve="'+c.id+'">Approve &amp; apply</button> <button class="small-btn danger" type="button" data-corr-reject="'+c.id+'">Reject</button>'
+        :"")+'</div></div>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-corr-reject]"),function(b){b.addEventListener("click",function(){
+    state.corrections.forEach(function(c){if(c.id===+b.getAttribute("data-corr-reject"))c.status="rejected";});
+    save(state);render();toast("Correction rejected — original value unchanged.");
+  });});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-corr-approve]"),function(b){b.addEventListener("click",function(){
+    var c=state.corrections.filter(function(x){return x.id===+b.getAttribute("data-corr-approve");})[0];if(!c)return;
+    if(c.field==="status"){
+      var map={present:"p",late:"l",absent:"a"},v=map[String(c.value).trim().toLowerCase()];
+      if(!v){toast("Requested status must be Present, Late or Absent.");return;}
+      if(!state.marks[c.date])state.marks[c.date]={};state.marks[c.date][c.empId]=v;
+    }else{
+      if(!/^\d{1,2}:\d{2}$/.test(c.value.trim())){toast("Requested time must look like 09:05.");return;}
+      var p=ensurePunch(c.date,c.empId);if(c.field==="in")p.inn=c.value.trim();else p.out=c.value.trim();
+    }
+    c.status="approved";save(state);render();toast("Correction approved and applied. Original ("+(c.original||"—")+") stays on record above.");
+  });});
+}
+function renderHolidays(){
+  var keys=Object.keys(state.holidays).sort();
+  $("holidayList").innerHTML=keys.length?keys.map(function(k){
+    return '<div class="list-row"><div><strong>'+esc(state.holidays[k])+'</strong><br><span class="meta">'+esc(k)+'</span></div>'
+      +'<div><button class="small-btn" type="button" data-hol-go="'+k+'">View date</button> <button class="small-btn danger" type="button" data-hol-del="'+k+'">Delete</button></div></div>';
+  }).join(""):'<p style="color:var(--muted)">No holidays yet. Add one above.</p>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-hol-del]"),function(b){b.addEventListener("click",function(){
+    delete state.holidays[b.getAttribute("data-hol-del")];save(state);render();toast("Holiday deleted.");
+  });});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-hol-go]"),function(b){b.addEventListener("click",function(){
+    current=b.getAttribute("data-hol-go");render();toast("Showing "+current+".");
+  });});
+}
+function renderExc(){
+  var list=exceptions();
+  $("excCount").textContent=list.length?"("+list.length+")":"";
+  $("excList").innerHTML=list.length?list.slice(0,60).map(function(x){
+    return '<div class="list-row"><div><strong>'+esc(x.emp.name)+'</strong> · '+esc(x.kind)+'<br><span class="meta">'+esc(x.date)+' · '+esc(x.emp.dept)+' · '+esc(x.emp.shift)+'</span></div>'
+      +'<button class="small-btn" type="button" data-exc-go="'+x.date+'">Go to date</button></div>';
+  }).join("")+(list.length>60?'<p style="color:var(--muted)">Showing first 60 of '+list.length+' exceptions.</p>':"")
+    :'<p style="color:var(--muted)">No exceptions this month. Mark someone late/absent or leave a past weekday unmarked and it will appear here.</p>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-exc-go]"),function(b){b.addEventListener("click",function(){
+    current=b.getAttribute("data-exc-go");switchTab("attendance");render();toast("Showing "+current+" — fix the mark or punch there.");
+  });});
+}
+function mark(id,v){
+  if(!state.marks[current])state.marks[current]={};
+  if(state.marks[current][id]===v)delete state.marks[current][id];
+  else state.marks[current][id]=v;
+  save(state);render();
+}
+function startEdit(id){
+  var e=empById(id);if(!e)return;editingId=id;
+  $("newName").value=e.name;$("newDept").value=e.dept;$("newShift").value=e.shift;
+  $("addSubmit").textContent="Save employee changes";$("cancelEdit").hidden=false;$("newName").focus();
+  toast("Editing "+e.name+" — change name/department/shift and save.");
+}
+function deleteEmp(id){
+  var e=empById(id);if(!e)return;
+  state.employees=state.employees.filter(function(x){return x.id!==id;});
+  Object.keys(state.marks).forEach(function(d){delete state.marks[d][id];});
+  Object.keys(state.punches).forEach(function(d){delete state.punches[d][id];});
+  if(editingId===id){editingId=null;$("addSubmit").textContent="+ Add employee";$("cancelEdit").hidden=true;$("newName").value="";}
+  save(state);render();toast(e.name+" deleted from this browser demo (use Reset to restore samples).");
+}
+function shiftDay(days){var d=parseISO(current);d.setDate(d.getDate()+days);current=iso(d);render();}
+function switchTab(name){
+  Array.prototype.forEach.call(document.querySelectorAll(".tabs button"),function(b){b.classList.toggle("on",b.getAttribute("data-tab")===name);});
+  ["attendance","punch","leave","corrections","holidays","exceptions"].forEach(function(t){$("panel-"+t).hidden=t!==name;});
+}
+Array.prototype.forEach.call(document.querySelectorAll(".tabs button"),function(b){
+  b.addEventListener("click",function(){switchTab(b.getAttribute("data-tab"));render();});
+});
+$("prevDay").addEventListener("click",function(){shiftDay(-1);});
+$("nextDay").addEventListener("click",function(){shiftDay(1);});
+$("todayBtn").addEventListener("click",function(){current=iso(new Date());render();});
+$("searchBox").addEventListener("input",render);
+$("deptFilter").addEventListener("change",render);
+$("shiftFilter").addEventListener("change",render);
+$("refreshExc").addEventListener("click",function(){render();toast("Exceptions refreshed for "+current.slice(0,7)+".");});
+$("addForm").addEventListener("submit",function(ev){
+  ev.preventDefault();
+  var name=$("newName").value.trim();if(!name)return;
+  if(editingId){var e=empById(editingId);e.name=name;e.dept=$("newDept").value;e.shift=$("newShift").value;editingId=null;
+    $("addSubmit").textContent="+ Add employee";$("cancelEdit").hidden=true;toast("Employee updated: "+name+".");}
+  else{state.employees.push({id:state.nextId++,name:name,dept:$("newDept").value,role:"Employee",shift:$("newShift").value});toast("Employee added: "+name+".");}
+  $("newName").value="";save(state);render();
+});
+$("cancelEdit").addEventListener("click",function(){editingId=null;$("newName").value="";$("addSubmit").textContent="+ Add employee";$("cancelEdit").hidden=true;toast("Edit cancelled.");});
+$("leaveForm").addEventListener("submit",function(ev){
+  ev.preventDefault();
+  var empId=+$("leaveEmp").value,from=$("leaveFrom").value,to=$("leaveTo").value;
+  if(!from||!to||to<from){toast("Leave end date must be on or after the start date.");return;}
+  var overlap=state.leaves.some(function(l){return l.empId===empId&&(l.status==="pending"||l.status==="approved")&&from<=l.to&&l.from<=to;});
+  if(overlap){toast("Overlapping leave already exists for this employee — cancel it first.");return;}
+  state.leaves.push({id:state.nextLeaveId++,empId:empId,from:from,to:to,type:$("leaveType").value,reason:$("leaveReason").value.trim(),status:"pending"});
+  $("leaveReason").value="";save(state);render();toast("Leave applied — approve or reject it in the list below.");
+});
+$("corrForm").addEventListener("submit",function(ev){
+  ev.preventDefault();
+  var empId=+$("corrEmp").value,date=$("corrDate").value,field=$("corrField").value,value=$("corrValue").value.trim();
+  var original="—";
+  if(field==="status"){var v=(state.marks[date]||{})[empId];original=v==="p"?"Present":v==="l"?"Late":v==="a"?"Absent":"Unmarked";}
+  else{var p=punchFor(date,empId);original=p?(field==="in"?p.inn:p.out)||"—":"—";}
+  state.corrections.push({id:state.nextCorrId++,empId:empId,date:date,field:field,value:value,reason:$("corrReason").value.trim(),original:original,status:"pending"});
+  $("corrValue").value="";$("corrReason").value="";save(state);render();toast("Correction request submitted — approve it to apply, original stays on record.");
+});
+$("holidayForm").addEventListener("submit",function(ev){
+  ev.preventDefault();
+  state.holidays[$("holidayDate").value]=$("holidayName").value.trim();
+  $("holidayName").value="";save(state);render();toast("Holiday added.");
+});
+$("exportCsv").addEventListener("click",function(){
+  var prefix=current.slice(0,7),rows=[["Employee","Department","Shift","Date","Status","Check-in","Check-out","Break minutes","Worked minutes","Holiday","Approved leave"]];
+  var dates={};Object.keys(state.marks).forEach(function(d){if(d.slice(0,7)===prefix)dates[d]=1;});
+  Object.keys(state.punches).forEach(function(d){if(d.slice(0,7)===prefix)dates[d]=1;});
+  Object.keys(dates).sort().forEach(function(date){
+    state.employees.forEach(function(e){
+      var v=(state.marks[date]||{})[e.id]||"",p=punchFor(date,e.id)||{};
+      if(!v&&!p.inn)return;
+      rows.push([e.name,e.dept,e.shift,date,v==="p"?"Present":v==="l"?"Late":v==="a"?"Absent":"",p.inn||"",p.out||"",p.breakMins||0,workedMins(p)===null?"":workedMins(p),state.holidays[date]||"",onLeave(e.id,date)?"Yes":""]);
+    });
+  });
+  var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(",");}).join("\r\n");
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download="attendancedesk-"+prefix+".csv";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  toast("CSV exported: "+(rows.length-1)+" attendance rows for "+prefix+".");
+});
+$("resetBtn").addEventListener("click",function(){
+  state=seed();current=iso(new Date());editingId=null;$("searchBox").value="";$("deptFilter").value="";$("shiftFilter").value="";
+  save(state);render();toast("Sample data reset.");
+});
+$("leaveFrom").value=current;$("leaveTo").value=current;$("corrDate").value=current;$("holidayDate").value=current;
+// Mobile nav
+$("menuBtn").addEventListener("click",function(){
+  var nav=$("mainNav"),open=nav.classList.toggle("open");$("menuBtn").setAttribute("aria-expanded",open);
+});
+Array.prototype.forEach.call(document.querySelectorAll("#mainNav a"),function(a){a.addEventListener("click",function(){$("mainNav").classList.remove("open");});});
+// Feature cards -> relevant demo tab
+var tabForCard=["punch","holidays","corrections","leave","exceptions","attendance"];
+Array.prototype.forEach.call(document.querySelectorAll("#features .card"),function(card,i){
+  var b=document.createElement("button");b.type="button";b.className="small-btn try-btn";b.textContent="Try it in the demo";
+  b.addEventListener("click",function(){switchTab(tabForCard[i]||"attendance");render();document.getElementById("demo").scrollIntoView({behavior:"smooth"});});
+  card.appendChild(b);
+});
+// Pricing CTAs -> honest plan dialog (no checkout on a static page)
+var currentPlan="";
+Array.prototype.forEach.call(document.querySelectorAll(".plan .btn"),function(btn){
+  btn.addEventListener("click",function(ev){
+    ev.preventDefault();
+    var plan=btn.closest(".plan"),name=plan.querySelector("h3").textContent,price=plan.querySelector(".price").textContent.trim();
+    currentPlan=name+" — "+price;
+    $("planTitle").textContent=name+" plan";
+    $("planBody").textContent="You chose "+currentPlan+". Suggested plan for hosted setup/support; confirm inclusions with the owner before paying anything.";
+    $("planToast").textContent="";$("planModal").classList.add("open");$("planClose").focus();
+  });
+});
+$("planClose").addEventListener("click",function(){$("planModal").classList.remove("open");});
+$("planModal").addEventListener("click",function(ev){if(ev.target===this)this.classList.remove("open");});
+$("planDemo").addEventListener("click",function(){$("planModal").classList.remove("open");document.getElementById("demo").scrollIntoView({behavior:"smooth"});});
+$("planCopy").addEventListener("click",function(){
+  var text="Hi, I am interested in the AttendanceDesk "+currentPlan+" plan. Please share setup details.";
+  function done(){$("planToast").textContent="Enquiry copied — paste it wherever you contact the owner. Nothing was sent automatically.";}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){$("planToast").textContent=text;});
+  else $("planToast").textContent=text;
+});
+render();
+if("IntersectionObserver" in window){
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}});},{threshold:.12});
+  document.querySelectorAll(".reveal").forEach(function(el){io.observe(el);});
+}else{document.querySelectorAll(".reveal").forEach(function(el){el.classList.add("in");});}
+})();
+</script>
+</body>
+</html>
